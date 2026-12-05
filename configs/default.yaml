@@ -1,0 +1,148 @@
+market:
+  tick_size: "0.01"
+  lot_size: 1
+  initial_mid_ticks: 10000
+  n_steps: 2000
+  dt: 0.005
+  initial_cash: "100000.00"
+  base_sigma_ticks: 1.0
+  mean_reversion: 0.002
+
+risk:
+  max_inventory_lots: 100
+  max_order_lots: 25
+  max_drawdown_abs: "4000.00"
+  max_drawdown_pct: 0.04
+  max_orders_per_step: 4
+  min_spread_ticks: 1
+  max_price_deviation_ticks: 400
+  cooldown_steps: 12
+
+features:
+  ewma_vol_alpha: 0.08
+  ofi_alpha: 0.18
+  microprice_alpha: 0.25
+  vpin_bucket_volume: 60
+  vpin_window_buckets: 24
+
+strategies:
+  naive:
+    half_spread_ticks: 2
+    quote_lots: 10
+  avellaneda_stoikov:
+    gamma: 0.04
+    kappa: 0.45
+    horizon_steps: 40
+    quote_lots: 10
+    min_half_spread_ticks: 1
+  adaptive_toxicity:
+    gamma: 0.04
+    kappa: 0.45
+    horizon_steps: 40
+    base_quote_lots: 12
+    min_quote_lots: 2
+    min_half_spread_ticks: 1.0
+    competitive_kappa_boost: 1.2
+    vol_scale_ref: 1.05
+    edge_vol_coeff: 1.40
+    toxicity_spread_coeff: 6.5
+    toxicity_skew_coeff: 4.5
+    toxicity_cooldown_threshold: 0.88
+    online_lr: 0.15
+    online_l2: 0.005
+    markout_horizon: 3
+    adverse_markout_ticks: 1.5
+
+evaluation:
+  seeds: [101, 202, 303, 404, 505]
+  tearsheet_path: "artifacts/tearsheet.html"
+
+scenarios:
+  - name: "mixed_adversarial"
+    description: "Balanced noise flow with informed sweepers, latency snipers, and spoofers"
+    n_steps: 2000
+    noise_rate: 0.65
+    informed_rate: 0.15
+    sniper_rate: 0.12
+    spoofer_rate: 0.08
+    jump_prob: 0.025
+    jump_std_ticks: 6.0
+    vol_shock_prob: 0.010
+    vol_shock_mult: 2.5
+    vol_shock_duration: 60
+    drought_prob: 0.10
+
+  - name: "informed_sweeper_blitz"
+    description: "High concentration of informed momentum sweepers ahead of fundamental jumps"
+    n_steps: 2000
+    noise_rate: 0.42
+    informed_rate: 0.38
+    sniper_rate: 0.12
+    spoofer_rate: 0.08
+    jump_prob: 0.040
+    jump_std_ticks: 8.0
+    vol_shock_prob: 0.012
+    vol_shock_mult: 2.2
+    vol_shock_duration: 50
+    drought_prob: 0.12
+
+  - name: "latency_sniping_arb"
+    description: "Aggressive latency snipers picking off stale resting quotes on fair-value shifts"
+    n_steps: 2000
+    noise_rate: 0.45
+    informed_rate: 0.15
+    sniper_rate: 0.35
+    sniper_latency_advantage: 1
+    spoofer_rate: 0.05
+    jump_prob: 0.035
+    jump_std_ticks: 7.5
+    vol_shock_prob: 0.010
+    vol_shock_mult: 2.0
+    vol_shock_duration: 45
+    drought_prob: 0.10
+
+  - name: "spoofing_imbalance_trap"
+    description: "Bursty quote-stuffers/spoofers creating deceptive top-of-book OFI signals"
+    n_steps: 2000
+    noise_rate: 0.45
+    informed_rate: 0.15
+    sniper_rate: 0.10
+    spoofer_rate: 0.30
+    jump_prob: 0.020
+    jump_std_ticks: 5.5
+    vol_shock_prob: 0.010
+    vol_shock_mult: 2.0
+    vol_shock_duration: 40
+    drought_prob: 0.08
+
+  - name: "volatility_shock_drought"
+    description: "Jump-diffusion volatility regime shifts combined with severe book liquidity droughts"
+    n_steps: 2000
+    noise_rate: 0.40
+    informed_rate: 0.25
+    sniper_rate: 0.25
+    spoofer_rate: 0.10
+    jump_prob: 0.045
+    jump_std_ticks: 10.0
+    vol_shock_prob: 0.025
+    vol_shock_mult: 3.5
+    vol_shock_duration: 90
+    drought_prob: 0.35
+
+  - name: "competing_tight_mm"
+    description: "Head-to-head tournament against a causal competing MM quoting ±1..±2 ticks"
+    n_steps: 2000
+    noise_rate: 0.70
+    informed_rate: 0.15
+    sniper_rate: 0.12
+    spoofer_rate: 0.08
+    jump_prob: 0.025
+    jump_std_ticks: 6.0
+    vol_shock_prob: 0.010
+    vol_shock_mult: 2.5
+    vol_shock_duration: 60
+    drought_prob: 0.10
+    competing_mm_lots: 12
+    competing_mm_tight_half: 1
+    competing_mm_wide_half: 2
+    competing_mm_tight_prob: 0.70
