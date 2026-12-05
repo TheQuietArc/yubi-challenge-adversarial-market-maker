@@ -3,15 +3,17 @@
 - **Candidate Name:** `Ashutosh Gupta`
 - **Institution & Roll Identifier:** `Vellore Institute of Technology | 23BCE10622`
 - **GitHub Repository Link:** `https://github.com/TheQuietArc/yubi-challenge-adversarial-market-maker`
-- **Target Commit Hash:** `See submission form / frozen HEAD commit`
+- **Target Commit Hash:** `4106ae23aeed9f3e012104c3062c6a4fdfc67c80` (code freeze; tagged `v1.0-submission`)
 
 ## 1. Problem Definition
 
-Market makers earn bid-ask spreads by providing continuous liquidity, yet suffer **adverse selection** from informed sweepers, latency snipers picking off stale quotes, spoofers distorting book imbalance, and volatility droughts. Classical quoters underprice toxic flow and accumulate adverse inventory. We implement a deterministic Limit Order Book (LOB) and an adaptive toxicity-aware market-making agent guarded by an unbypassable risk firewall.
+Market makers earn bid-ask spreads by providing continuous liquidity, yet suffer **adverse selection** from informed sweepers, latency snipers picking off stale quotes, spoofers distorting imbalance, and volatility droughts. Classical quoters underprice toxic flow and accumulate adverse inventory. We build a deterministic Limit Order Book (LOB) and a toxicity-aware market maker guarded by an unbypassable risk firewall.
 
 ## 2. Solution Approach with Usecase
 
-We pair an **Avellaneda-Stoikov reservation-price engine** with a **causal online toxicity classifier (`AdaptiveToxicityAwareMM`)** and a **decoupled `RiskGuard`**. In electronic credit, FX, or equity venues, liquidity providers must adapt instantaneously to shocks without lookahead or offline retraining. Our agent computes `p_toxic` incrementally per tick from trade imbalance, VPIN, EWMA volatility acceleration, and markout feedback—widening spreads asymmetrically, throttling size, and entering cooldowns when toxicity spikes.
+Liquidity providers must adapt to shocks without lookahead or offline retraining:
+- **User Flow:** (1) Set risk/policy/scenario parameters in `configs/default.yaml`; (2) Run `make run` or `make docker-run`; (3) Inspect ablation tables and `artifacts/tearsheet.html`.
+- **Trade-Off & Rationale:** We pair **Avellaneda-Stoikov** with an online NumPy logistic/Bayesian toxicity estimator (`AdaptiveToxicityAwareMM`) over deep RL—trading offline capacity for `O(1)` updates, zero bloat, and explainability behind `RiskGuard`.
 
 ## 3. User Interface Design
 
@@ -47,9 +49,9 @@ Evaluated via `make run` (macOS arm64, Python 3.11.17) across **6 scenarios x 5 
 
 ## 7. Trade-Off Analysis & Scalability Limits
 
-The pure-Python tick loop achieves 22.3 us median decision latency (~17,770 steps/sec end-to-end). At 10x–100x live throughput (>200k msgs/sec), Python object allocation (`BookSnapshot`, `Order`, `Decimal`) and GC pauses dominate. Remediation: port the LOB, integer tick ledger, and ring-buffered SGD core to Rust (`PyO3`) or Cython over lock-free SPSC ring buffers while keeping `RiskGuard` inline pre-wire.
+The pure-Python tick loop achieves 21.5 us median decision latency (~17,680 steps/sec end-to-end). At 10x–100x live throughput (>200k msgs/sec), Python object allocation (`BookSnapshot`, `Order`, `Decimal`) and GC pauses dominate. Remediation: port the LOB, integer tick ledger, and ring-buffered SGD core to Rust (`PyO3`) or Cython over lock-free SPSC ring buffers while keeping `RiskGuard` inline pre-wire.
 
 ## 8. AI Assistance Audit Log
 
-- **Tools Used:** Antigravity AI coding assistant (`Python 3.11`, `pytest`, `hypothesis`, `ruff`).
+- **Tools Used:** Antigravity AI coding assistant (`Gemini` LLM engine) with `Python 3.11`, `pytest`, `hypothesis`, and `ruff`.
 - **Real Bug Discovered & Fixed:** Hypothesis fuzzing in `tests/test_risk_invariants.py` exposed a bug in `RiskGuard._sanitize_int`: on `ask_sz = -1000000001.0`, the `1_000_000_000` overflow guard returned `-1_000_000_000` before `allow_zero` negative clamping, leaking a negative lot size. Moving negative clamping after the overflow check resolved all 250 fuzzed cases.
